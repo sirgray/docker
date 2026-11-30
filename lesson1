@@ -1,1 +1,64 @@
+Practice Task 1: Inspecting, Modifying, and Cleaning Up Containers in PowerShell
 
+Read the complete PowerShell script below first and trace what each line does before running or changing anything.
+Starter Code to Inspect
+
+PowerShell
+
+# 1. Confirm we are in the lab folder and inspect current files
+Get-Location
+Get-ChildItem
+
+# 2. Run a one-shot command inside Ubuntu, remove the container automatically, and check a file on the host
+docker run --rm ubuntu bash -c "echo 'Hello from Ubuntu' && ls /"
+Test-Path -Path "./student-note.txt"
+
+# 3. Run a named Ubuntu container so we can inspect its logs and status after it exits
+docker run --name module4-practice ubuntu bash -c "echo 'Task started' && hostname && date"
+docker logs module4-practice
+docker ps -a --filter "name=module4-practice" --format "table {{.ID}}\t{{.Image}}\t{{.Status}}\t{{.Names}}"
+
+# 4. Clean up the named container
+docker rm module4-practice
+
+
+Your Modification Task 
+
+
+Modify the starter script above so that your updated script achieves all four of the following results:
+1.	Create a host file before checking Test-Path: Write the text "Practice ready" into ./student-note.txt on the host using Out-File, and update Test-Path so it checks "./student-note.txt" and returns $true.
+2.	Run a second command inside ubuntu with --rm: Add a docker run --rm ubuntu command that prints /etc/os-release (cat /etc/os-release).
+3.	Change the container name and add a message to its logs: Rename the named container from module4-practice to student-ubuntu-check (and update docker logs, docker ps -a, and docker rm to match), while printing "Checking container identity" inside the container's bash -c command.
+4.	Filter docker ps -a by ancestor=ubuntu instead of name=...: Show stopped containers created from the ubuntu image using --filter "ancestor=ubuntu" right before removing student-ubuntu-check.
+
+
+
+Practice Task 2: Proving Filesystem Isolation and Comparing --rm vs. Keeping Containers in PowerShell
+Inspect the starter code below carefully, trace what each line does, and then modify it to complete the task using only concepts from Modules 1–4.
+Starter Code 2 to Inspect
+
+PowerShell
+
+# 1. Inspect current working directory and environment info
+Get-Location
+whoami
+Get-ChildItem
+
+# 2. Create a file inside a container with --rm and check a different filename on the host
+docker run --rm ubuntu bash -c "echo 'Temporary container data' > /temp-data.txt && ls -la /temp-data.txt"
+Test-Path -Path "./temp-data.txt"
+
+# 3. Run a named container without --rm and inspect its logs
+docker run --name keep-me-demo ubuntu bash -c "echo 'First run message' && pwd"
+docker logs keep-me-demo
+docker ps -a --filter "name=keep-me-demo" --format "table {{.ID}}\t{{.Image}}\t{{.Status}}\t{{.Names}}"
+
+# 4. Remove the named container
+docker rm keep-me-demo
+
+Your Second Modification Task 
+Modify Starter Code 2 so that your updated script achieves all four of the following results:
+1.	Create a host file and prove the container does not see it in its root folder: Write "Host only text" to ./host-proof.txt using Out-File, and update the docker run --rm ubuntu bash -c command so it prints "Checking /host-proof.txt" and runs ls /host-proof.txt (which fails inside the container because /host-proof.txt is on the host, not inside the container's /).
+2.	Check $LASTEXITCODE right after that docker run --rm command: Print "Container ls exit code: $LASTEXITCODE" using Write-Output to see that a failed command inside the container produces a non-zero exit code.
+3.	Inspect the ubuntu image and count total containers right before cleanup: Add docker images ubuntu and (docker ps -aq | Measure-Object -Line).Lines right before docker rm keep-me-demo.
+4.	Add --filter "status=exited" to docker ps -a: Update the docker ps -a line so it filters by both name=keep-me-demo and status=exited (using two --filter flags).
