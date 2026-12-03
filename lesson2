@@ -1,1 +1,53 @@
+Starter Code 1 to Inspect
 
+PowerShell
+# 1. Start an nginx container on port 8082 with an environment variable
+docker run -d --name practice-web -p 8082:80 -e COURSE_NAME="Docker" nginx:alpine
+
+# 2. Verify the container is running and inspect its environment variable
+docker ps --filter "name=practice-web" --format "table {{.Names}}\t{{.Ports}}\t{{.Status}}"
+docker inspect --format "{{range .Config.Env}}{{println .}}{{end}}" practice-web | Select-String -Pattern "COURSE_NAME"
+
+# 3. Check HTTP response from port 8082
+$res = Invoke-WebRequest -Uri "http://localhost:8082" -UseBasicParsing
+$res.StatusCode
+
+# 4. Stop and remove the container
+docker stop practice-web
+docker rm practice-web
+
+
+Your Modification Task 1 
+
+Modify Starter Code 1 so your updated script achieves all four of the following results:
+1.	Change the host port and container name: Publish host port 8085 to container port 80 (-p 8085:80), rename the container from practice-web to student-web-l2, and update the Invoke-WebRequest URI to "http://localhost:8085".
+2.	Add a second environment variable: Add -e LESSON_NUM="2" when starting student-web-l2 and match "COURSE_NAME|LESSON_NUM" in Select-String.
+3.	Print the first 3 lines of HTML content: After printing $res.StatusCode, print ($res.Content -split "n")[0..2]`.
+4.	Check docker logs right before docker stop: Add docker logs student-web-l2 | Select-Object -Last 3 before stopping and removing student-web-l2.
+
+**********************************
+
+Starter Code 2 to Inspect
+
+PowerShell
+# 1. Create a volume and write a file into it
+docker volume create task2-vol
+docker run --rm -v task2-vol:/data alpine sh -c 'echo "<h1>Task 2 Page</h1>" > /data/index.html'
+
+# 2. Run an nginx container using the volume mountpoint and port 8087
+$mp = (docker volume inspect task2-vol --format "{{.Mountpoint}}").Trim()
+docker run -d --name task2-web -p 8087:80 -e ENV_MODE="lab" -v "${mp}/index.html:/usr/share/nginx/html/index.html" nginx:alpine
+(Invoke-WebRequest -Uri "http://localhost:8087" -UseBasicParsing).Content
+
+# 3. Clean up container and volume
+docker stop task2-web
+docker rm task2-web
+docker volume rm task2-vol
+
+Your Modification Task 2 
+
+Modify Starter Code 2 so your updated script achieves all four of the following results:
+1.	List volumes before and after removal: Add docker volume ls right after docker volume create task2-vol and again after docker volume rm task2-vol.
+2.	Run a docker exec check on task2-web: Before stopping task2-web, run docker exec task2-web sh -c 'echo "Mode=$ENV_MODE"'.
+3.	Demonstrate a port conflict on 8087 while task2-web is running: Try running docker run -d --name task2-dup -p 8087:80 nginx:alpine and print "Conflict exit code: $LASTEXITCODE" using Write-Output.
+4.	Check docker logs on task2-web before stopping it: Add docker logs task2-web | Select-Object -Last 3 right before docker stop task2-web.
