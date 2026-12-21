@@ -109,3 +109,129 @@ Your Modification Task 2B (Using Only Lesson 5 Hours 1–4 Concepts)
 4.	Tear down cleanly with docker compose -f ./l5-pt2b/compose.yaml down.
 
 
+********************************************
+
+
+Practice Task 3: Compose .env, config, and Logs
+
+Starter Code 3 to Inspect
+PowerShell
+New-Item -ItemType Directory -Path "./l5-pt3" -Force | Out-Null
+@'
+services:
+  echo-svc:
+    image: alpine:3.20
+    command: ["sh", "-c", "echo hello"]
+'@ | Out-File -FilePath "./l5-pt3/compose.yaml" -Encoding utf8
+
+docker compose -f ./l5-pt3/compose.yaml up --abort-on-container-exit
+docker compose -f ./l5-pt3/compose.yaml down
+
+Your Modification Task 3 (Using Only Lesson 5 Hours 5–8 Concepts)
+
+1.	Add ./l5-pt3/.env with TAG_LABEL=l5-lab.
+2.	Update command to print echo "label=$TAG_LABEL".
+3.	Run docker compose -f ./l5-pt3/compose.yaml config --quiet before up.
+4.	Inspect logs with docker compose -f ./l5-pt3/compose.yaml logs --tail 3 before down.
+
+
+********************************************
+
+Practice Task 3B: Compose Named Volume Persistence & down -v
+
+Starter Code 3B to Inspect
+PowerShell
+New-Item -ItemType Directory -Path "./l5-pt3b" -Force | Out-Null
+@'
+services:
+  logger:
+    image: alpine:3.20
+    volumes:
+      - l5_pt3b_vol:/var/log/app
+    command: ["sh", "-c", "echo run >> /var/log/app/events.log && cat /var/log/app/events.log"]
+volumes:
+  l5_pt3b_vol:
+'@ | Out-File -FilePath "./l5-pt3b/compose.yaml" -Encoding utf8
+
+docker compose -f ./l5-pt3b/compose.yaml up --abort-on-container-exit
+docker compose -f ./l5-pt3b/compose.yaml down
+
+
+
+Your Modification Task 3B 
+
+
+1.	Add ./l5-pt3b/.env defining ENV_TAG=yard-b and print it inside command.
+2.	Run docker compose -f ./l5-pt3b/compose.yaml config --quiet before starting.
+3.	Execute up --abort-on-container-exit twice so two lines accumulate in /var/log/app/events.log, then inspect with logs --tail 6.
+4.	Tear down including the named volume using docker compose -f ./l5-pt3b/compose.yaml down -v.
+
+********************************************
+
+Practice Task 4: Multi-Stage + Volume + Cleanup Stack
+Starter Code 4 to Inspect
+PowerShell
+New-Item -ItemType Directory -Path "./l5-pt4" -Force | Out-Null
+@'
+FROM alpine:3.20 AS builder
+RUN echo "v5-artifact" > /tmp/v5.txt
+FROM alpine:3.20
+COPY --from=builder /tmp/v5.txt /app/v5.txt
+ENTRYPOINT ["cat"]
+CMD ["/app/v5.txt"]
+'@ | Out-File -FilePath "./l5-pt4/Dockerfile" -Encoding utf8
+
+docker build -t l5-pt4:1.0 ./l5-pt4
+docker run --rm l5-pt4:1.0
+docker rmi l5-pt4:1.0
+
+
+
+Your Modification Task 4 
+
+1.	Override CMD once via docker run --rm l5-pt4:1.0 head -n 1 /app/v5.txt.
+2.	Add a compose.yaml using l5-pt4:1.0 and a named volume l5_pt4_vol.
+3.	Run docker compose -f ./l5-pt4/compose.yaml up --abort-on-container-exit.
+4.	Clean up with docker compose -f ./l5-pt4/compose.yaml down -v and docker rmi l5-pt4:1.0.
+
+********************************************
+
+Practice Task 4B: Multi-Stage Compose Build + --rmi local Teardown
+
+Starter Code 4B to Inspect
+PowerShell
+New-Item -ItemType Directory -Path "./l5-pt4b/src" -Force | Out-Null
+"<h1>Fleet Portal v5</h1>" | Out-File -FilePath "./l5-pt4b/src/index.html" -Encoding utf8
+
+@'
+FROM alpine:3.20 AS builder
+COPY src/index.html /build/index.html
+
+FROM nginx:alpine
+COPY --from=builder /build/index.html /usr/share/nginx/html/index.html
+'@ | Out-File -FilePath "./l5-pt4b/Dockerfile" -Encoding utf8
+
+@'
+services:
+  portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8098:80"
+'@ | Out-File -FilePath "./l5-pt4b/compose.yaml" -Encoding utf8
+
+docker compose -f ./l5-pt4b/compose.yaml up -d --build
+docker compose -f ./l5-pt4b/compose.yaml down --rmi 
+
+
+Your Modification Task 4B 
+1.	Add restart: unless-stopped and container_name: l5-pt4b-portal to portal.
+2.	Validate with docker compose -f ./l5-pt4b/compose.yaml config --quiet before up -d --build.
+3.	Verify the HTTP response with Invoke-WebRequest -Uri "http://localhost:8098" -UseBasicParsing and inspect logs --tail 3.
+4.	Clean up with docker compose -f ./l5-pt4b/compose.yaml down --rmi local.
+
+
+
+
+
